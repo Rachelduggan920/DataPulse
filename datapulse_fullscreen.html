@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DataPulse — Storage Analytics</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0e0e14;color:#e2e2e2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+a{color:inherit;text-decoration:none}
+
+/* ── NAV ── */
+.nav{background:#09090f;border-bottom:1px solid #1e1e2a;padding:0 24px;display:flex;align-items:center;height:52px;gap:16px;position:sticky;top:0;z-index:100}
+.nav-logo{display:flex;align-items:center;gap:9px}
+.logo-ring{width:26px;height:26px;border-radius:50%;border:2.5px solid #2ec08a;display:flex;align-items:center;justify-content:center}
+.logo-dot{width:8px;height:8px;border-radius:50%;background:#2ec08a}
+.nav-brand{font-size:14px;font-weight:600;letter-spacing:.02em}
+.nav-brand span{color:#2ec08a}
+.nav-divider{width:1px;height:20px;background:#1e1e2a}
+.nav-project{font-size:12px;color:#666;cursor:pointer;padding:4px 8px;border-radius:5px;transition:background .15s}
+.nav-project:hover{background:#1a1a22}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.badge{font-size:11px;padding:3px 10px;border-radius:20px;white-space:nowrap}
+.b-gray{background:#1e1e2a;color:#888;border:0.5px solid #2a2a38}
+.b-warn{background:#2a1c0a;color:#e08a20;border:0.5px solid #7a5010}
+.b-ok{background:#0d2218;color:#2ec08a;border:0.5px solid #1a5030}
+.nav-btn{font-size:12px;padding:6px 14px;border-radius:6px;border:0.5px solid #2a2a38;background:transparent;color:#aaa;cursor:pointer;transition:all .15s}
+.nav-btn:hover{background:#1e1e2a;color:#e2e2e2}
+.nav-btn.primary{background:#1a5a40;color:#2ec08a;border-color:#2a7050}
+.nav-btn.primary:hover{background:#225a48}
+
+/* ── LAYOUT ── */
+.app{display:flex;flex-direction:column;min-height:calc(100vh - 52px)}
+
+/* ── SCREEN SYSTEM ── */
+.screen{display:none}
+.screen.active{display:flex;flex-direction:column;flex:1}
+
+/* ════════════════════════════
+   SCREEN 1 — CONFIG
+════════════════════════════ */
+#s-config{align-items:center;justify-content:center;padding:40px 24px;background:#0e0e14}
+.config-card{background:#12121a;border:0.5px solid #2a2a38;border-radius:12px;width:100%;max-width:580px;padding:32px}
+.config-card h2{font-size:20px;font-weight:500;margin-bottom:6px}
+.config-card p{font-size:13px;color:#666;margin-bottom:28px}
+.cred-block{background:#0e0e14;border:0.5px solid #1e1e2a;border-radius:8px;padding:18px;margin-bottom:14px}
+.cred-head{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.cdot{width:8px;height:8px;border-radius:50%}
+.cred-name{font-size:13px;font-weight:500}
+.cred-src{font-size:11px;color:#555;margin-left:auto}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field label{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#555;display:block;margin-bottom:4px}
+.field input{width:100%;background:#12121a;border:0.5px solid #2a2a38;border-radius:5px;padding:8px 10px;font-size:12px;color:#aaa;font-family:monospace;outline:none;transition:border .15s}
+.field input:focus{border-color:#3a5a4a;color:#e2e2e2}
+.scan-btn{margin-top:22px;width:100%;padding:13px;background:#1a5a40;border:none;border-radius:8px;color:#2ec08a;font-size:14px;font-weight:500;cursor:pointer;letter-spacing:.02em;transition:all .2s}
+.scan-btn:hover{background:#225a48;color:#4ee8b0}
+
+/* ════════════════════════════
+   SCREEN 2 — SCANNING
+════════════════════════════ */
+#s-scan{align-items:center;justify-content:center;background:#0e0e14;padding:40px}
+.scan-inner{text-align:center;max-width:500px;width:100%}
+.sonar-wrap{width:140px;height:140px;position:relative;margin:0 auto 32px;display:flex;align-items:center;justify-content:center}
+.sonar-ring{position:absolute;border-radius:50%;border:1.5px solid #2ec08a;animation:sonar 2.2s ease-out infinite;opacity:0}
+.sonar-ring:nth-child(2){animation-delay:.7s}
+.sonar-ring:nth-child(3){animation-delay:1.4s}
+@keyframes sonar{0%{width:20px;height:20px;opacity:.9}100%{width:140px;height:140px;opacity:0}}
+.sonar-core{width:40px;height:40px;border-radius:50%;background:#0d2218;border:2px solid #2ec08a;z-index:1;display:flex;align-items:center;justify-content:center}
+.sonar-core svg{width:16px;height:16px}
+.scan-title{font-size:18px;font-weight:500;margin-bottom:8px}
+.scan-sub{font-size:13px;color:#555;margin-bottom:24px}
+.prog-track{height:3px;background:#1e1e2a;border-radius:2px;overflow:hidden;margin-bottom:8px}
+.prog-fill{height:100%;background:#2ec08a;border-radius:2px;width:0%;transition:width .4s ease}
+.prog-label{font-size:11px;color:#555;margin-bottom:24px;min-height:16px}
+.log{background:#09090f;border:0.5px solid #1e1e2a;border-radius:8px;padding:14px 16px;text-align:left;font-family:monospace;font-size:11px;line-height:2}
+.log-line{color:#333;transition:color .3s}
+.log-line.active{color:#2ec08a}
+.log-line.done{color:#1a4030}
+
+/* ════════════════════════════
+   SCREEN 3 — REPORT
+════════════════════════════ */
+#s-report{background:#12121a}
+
+.report-toolbar{background:#09090f;border-bottom:1px solid #1e1e2a;padding:0 24px;display:flex;align-items:center;gap:0;height:42px}
+.rtab{font-size:12px;padding:0 14px;height:100%;display:flex;align-items:center;color:#555;border-bottom:2px solid transparent;cursor:pointer;transition:all .15s;white-space:nowrap}
+.rtab:hover{color:#aaa}
+.rtab.active{color:#2ec08a;border-bottom-color:#2ec08a}
+.toolbar-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+
+.kpi-bar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:1px solid #1e1e2a}
+.kpi{padding:14px 20px;border-right:1px solid #1e1e2a}
+.kpi:last-child{border-right:none}
+.kpi-label{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:#444;margin-bottom:5px}
+.kpi-val{font-size:20px;font-weight:500;line-height:1.1}
+.kpi-sub{font-size:11px;color:#444;margin-top:3px}
+.c-blue{color:#4a9ede}.c-amber{color:#e08a20}.c-green{color:#2ec08a}.c-red{color:#e05050}
+
+.warn-strip{background:#1e1208;border-bottom:1px solid #4a2808;padding:8px 24px;font-size:11px;color:#c08040;display:flex;align-items:center;gap:8px}
+.warn-strip svg{flex-shrink:0;opacity:.7}
+
+.view-controls{padding:10px 24px;display:flex;align-items:center;gap:6px;border-bottom:1px solid #1e1e2a;flex-wrap:wrap}
+.vc-label{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:#444;margin-right:2px}
+.vc-group{display:flex;gap:3px;margin-right:12px;align-items:center}
+.vbtn{font-size:11px;padding:4px 11px;border-radius:5px;border:0.5px solid #2a2a38;background:transparent;color:#666;cursor:pointer;transition:all .15s}
+.vbtn:hover{color:#ccc;background:#1a1a22}
+.vbtn.va{background:#1e2230;color:#e2e2e2;border-color:#3a3a58}
+.vbtn.vs{background:#1a3050;color:#7090f0;border-color:#2a4080}
+.vbtn.vm{background:#0d2820;color:#2ec08a;border-color:#1a5030}
+
+.report-body{padding:16px 24px 24px}
+
+/* treemap */
+.treemap-grid{display:grid;gap:3px;grid-template-columns:minmax(0,1.3fr) minmax(0,1.9fr) minmax(0,1.35fr) minmax(0,.6fr);grid-template-rows:220px 170px}
+.tm-cell{border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;text-align:center;cursor:pointer;transition:filter .15s,transform .1s}
+.tm-cell:hover{filter:brightness(1.12);transform:scale(1.01)}
+.tm-name{font-size:15px;font-weight:500;line-height:1.3;pointer-events:none}
+.tm-size{font-size:13px;margin-top:5px;opacity:.9;pointer-events:none}
+.tm-tag{font-size:10px;letter-spacing:.08em;margin-top:7px;opacity:.65;pointer-events:none}
+.tm-cost{font-size:11px;margin-top:4px;opacity:.7;pointer-events:none}
+.span2{grid-row:span 2}
+.tc1{background:#1d9e75}.tc1 .tm-name,.tc1 .tm-size{color:#e1f5ee}.tc1 .tm-tag,.tc1 .tm-cost{color:#9fe1cb}
+.tc2{background:#0f6e56}.tc2 .tm-name,.tc2 .tm-size{color:#e1f5ee}.tc2 .tm-tag,.tc2 .tm-cost{color:#5dcaa5}
+.tc3{background:#c07820}.tc3 .tm-name,.tc3 .tm-size{color:#faeeda}.tc3 .tm-tag,.tc3 .tm-cost{color:#fac775}
+.tc4{background:#085041}.tc4 .tm-name,.tc4 .tm-size{color:#9fe1cb}.tc4 .tm-tag,.tc4 .tm-cost{color:#5dcaa5}
+.tc5{background:#166050}.tc5 .tm-name,.tc5 .tm-size{color:#e1f5ee}.tc5 .tm-tag,.tc5 .tm-cost{color:#5dcaa5}
+.tc6{background:#0d5844}.tc6 .tm-name,.tc6 .tm-size{color:#9fe1cb}.tc6 .tm-tag,.tc6 .tm-cost{color:#5dcaa5}
+.tc7{background:#0a4838}.tc7 .tm-name,.tc7 .tm-size{color:#9fe1cb}.tc7 .tm-tag,.tc7 .tm-cost{color:#5dcaa5}
+
+/* bars */
+.bars-list{display:flex;flex-direction:column;gap:10px}
+.bar-row{display:flex;align-items:center;gap:12px;padding:6px 8px;border-radius:6px;cursor:pointer;transition:background .12s}
+.bar-row:hover{background:#1a1a22}
+.bar-label{font-size:12px;color:#ccc;min-width:200px;display:flex;align-items:center;gap:7px;flex-shrink:0}
+.src-tag{font-size:10px;padding:2px 7px;border-radius:4px;font-weight:500}
+.t-ll{background:#1a2a50;color:#7090f0}
+.t-ic{background:#0e2820;color:#2ec08a}
+.bar-track{flex:1;height:26px;background:#1a1a22;border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;transition:width .8s cubic-bezier(.4,0,.2,1)}
+.bar-val{font-size:12px;color:#666;min-width:70px;text-align:right}
+
+/* table */
+.data-table{width:100%;border-collapse:collapse;font-size:12px}
+.data-table th{text-align:left;padding:10px 12px;font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:#444;border-bottom:1px solid #1e1e2a;cursor:pointer;white-space:nowrap;user-select:none}
+.data-table th:hover{color:#aaa}
+.data-table td{padding:11px 12px;border-bottom:0.5px solid #16161e;color:#bbb;white-space:nowrap}
+.data-table tr:hover td{background:#1a1a22}
+.data-table tr:last-child td{border-bottom:none}
+.progress-mini{height:6px;background:#1a1a22;border-radius:3px;overflow:hidden;width:80px}
+.progress-mini-fill{height:100%;border-radius:3px}
+
+/* tooltip */
+.tooltip{position:fixed;background:#12121a;border:0.5px solid #2a2a38;border-radius:8px;padding:12px 14px;font-size:12px;pointer-events:none;z-index:999;display:none;min-width:160px}
+.tooltip h4{font-size:13px;font-weight:500;margin-bottom:6px}
+.tooltip-row{display:flex;justify-content:space-between;gap:16px;color:#888;margin-bottom:3px}
+.tooltip-row span:last-child{color:#e2e2e2}
+
+/* detail panel */
+.detail-panel{position:fixed;right:0;top:52px;bottom:0;width:300px;background:#10101a;border-left:1px solid #1e1e2a;padding:20px;z-index:50;transform:translateX(100%);transition:transform .25s ease;overflow-y:auto}
+.detail-panel.open{transform:translateX(0)}
+.dp-close{position:absolute;top:14px;right:14px;background:transparent;border:none;color:#555;font-size:18px;cursor:pointer;padding:4px 8px;border-radius:4px}
+.dp-close:hover{background:#1a1a22;color:#ccc}
+.dp-name{font-size:16px;font-weight:500;margin-bottom:4px;margin-right:24px}
+.dp-src{font-size:11px;color:#555;margin-bottom:18px}
+.dp-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}
+.dp-stat{background:#1a1a22;border-radius:6px;padding:10px}
+.dp-stat-label{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#444;margin-bottom:4px}
+.dp-stat-val{font-size:16px;font-weight:500}
+.hot-cold-bar{height:8px;border-radius:4px;overflow:hidden;display:flex;margin-bottom:6px}
+.hc-hot{background:#e08a20}
+.hc-cold{background:#2ec08a}
+.hc-labels{display:flex;justify-content:space-between;font-size:10px;color:#555}
+
+.footer{background:#09090f;border-top:1px solid #1e1e2a;padding:8px 24px;display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#333}
+
+/* modal */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:#14141e;border:0.5px solid #2a2a38;border-radius:10px;padding:24px;width:400px;max-width:95vw}
+.modal h3{font-size:15px;font-weight:500;margin-bottom:16px}
+.mfield{margin-bottom:12px}
+.mfield label{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#555;display:block;margin-bottom:4px}
+.mfield input,.mfield select{width:100%;background:#0e0e14;border:0.5px solid #2a2a38;border-radius:6px;padding:8px 10px;font-size:13px;color:#e2e2e2;font-family:inherit;outline:none}
+.mfield input:focus,.mfield select:focus{border-color:#2ec08a}
+.mactions{display:flex;gap:8px;margin-top:16px}
+.mbtn{flex:1;padding:9px;border-radius:6px;font-size:13px;cursor:pointer;font-family:inherit;transition:all .15s}
+.mbtn-ok{background:#1a5a40;border:none;color:#2ec08a}
+.mbtn-ok:hover{background:#225a48}
+.mbtn-cancel{background:transparent;border:0.5px solid #2a2a38;color:#666}
+.mbtn-cancel:hover{background:#1a1a22;color:#aaa}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-logo">
+    <div class="logo-ring"><div class="logo-dot"></div></div>
+    <span class="nav-brand">Data<span>Pulse</span></span>
+  </div>
+  <div class="nav-divider"></div>
+  <span class="nav-project" id="nav-project" onclick="goConfig()">Storage Analytics</span>
+  <div class="nav-right" id="nav-right">
+    <span class="badge b-gray" id="badge-scan" style="display:none"></span>
+    <span class="badge b-gray">Storage shown in TiB/GiB</span>
+    <span class="badge b-warn" id="badge-warn" style="display:none">1 warning</span>
+    <button class="nav-btn" onclick="goConfig()">New scan</button>
+    <button class="nav-btn primary" id="btn-open-add" style="display:none" onclick="openAddModal()">+ Add collection</button>
+  </div>
+</nav>
+
+<div class="app">
+
+<!-- ═══ SCREEN: CONFIG ═══ -->
+<div class="screen active" id="s-config">
+  <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;padding:40px 24px">
+    <div class="config-card">
+      <h2>Configure connections</h2>
+      <p>Connect your Iconik and LucidLink accounts. Credentials are stored for this session only.</p>
+
+      <div class="cred-block">
+        <div class="cred-head">
+          <div class="cdot" style="background:#2ec08a"></div>
+          <span class="cred-name">Iconik</span>
+          <span class="cred-src">Digital Asset Management</span>
+        </div>
+        <div class="fields">
+          <div class="field"><label>App ID</label><input id="ic-app" value="ic-app-7f3a92b1" placeholder="ic-app-..."></div>
+          <div class="field"><label>Auth Token</label><input id="ic-token" value="••••••••••••••••" placeholder="Token"></div>
+        </div>
+      </div>
+
+      <div class="cred-block">
+        <div class="cred-head">
+          <div class="cdot" style="background:#7090f0"></div>
+          <span class="cred-name">LucidLink</span>
+          <span class="cred-src">Cloud NAS</span>
+        </div>
+        <div class="fields">
+          <div class="field"><label>App ID</label><input id="ll-app" value="ll-app-4c8e1d09" placeholder="ll-app-..."></div>
+          <div class="field"><label>Auth Token</label><input id="ll-token" value="••••••••••••••••" placeholder="Token"></div>
+          <div class="field" style="grid-column:span 2"><label>Mount paths (comma separated)</label><input id="ll-paths" value="/Volumes/ProductionMasters, /Volumes/OffloadVol" placeholder="/Volumes/..."></div>
+        </div>
+      </div>
+
+      <button class="scan-btn" onclick="startScan()">Start scan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SCREEN: SCANNING ═══ -->
+<div class="screen" id="s-scan">
+  <div style="display:flex;align-items:center;justify-content:center;flex:1;padding:40px">
+    <div class="scan-inner">
+      <div class="sonar-wrap">
+        <div class="sonar-ring"></div>
+        <div class="sonar-ring"></div>
+        <div class="sonar-ring"></div>
+        <div class="sonar-core">
+          <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="#2ec08a" stroke-width="1.5"/><path d="M8 5v3l2 2" stroke="#2ec08a" stroke-width="1.2" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+      <div class="scan-title" id="scan-title">Scanning storage…</div>
+      <div class="scan-sub" id="scan-sub">Connecting to Iconik and LucidLink</div>
+      <div class="prog-track"><div class="prog-fill" id="prog"></div></div>
+      <div class="prog-label" id="prog-label">Initialising…</div>
+      <div class="log" id="scan-log">
+        <div class="log-line" id="ll0">→ Authenticating Iconik…</div>
+        <div class="log-line" id="ll1">→ Authenticating LucidLink…</div>
+        <div class="log-line" id="ll2">→ Fetching Iconik collections (7 found)…</div>
+        <div class="log-line" id="ll3">→ Walking /Volumes/ProductionMasters…</div>
+        <div class="log-line" id="ll4">→ Walking /Volumes/OffloadVol…</div>
+        <div class="log-line" id="ll5">→ Calculating storage per collection…</div>
+        <div class="log-line" id="ll6">→ Estimating monthly costs…</div>
+        <div class="log-line" id="ll7">→ Checking for warnings…</div>
+        <div class="log-line" id="ll8">✓ Scan complete — 775.7 TiB catalogued across 7 collections</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SCREEN: REPORT ═══ -->
+<div class="screen" id="s-report">
+
+  <div class="report-toolbar">
+    <div class="rtab active" onclick="switchView('treemap',this)">Treemap</div>
+    <div class="rtab" onclick="switchView('bars',this)">Bars</div>
+    <div class="rtab" onclick="switchView('table',this)">Table</div>
+    <div class="toolbar-right">
+      <div class="vc-group">
+        <span class="vc-label">Source</span>
+        <button class="vbtn vs" id="src-all" onclick="setSource('all')">All</button>
+        <button class="vbtn" id="src-ic" onclick="setSource('iconik')">Iconik</button>
+        <button class="vbtn" id="src-ll" onclick="setSource('lucidlink')">LucidLink</button>
+      </div>
+      <div class="vc-group">
+        <span class="vc-label">Metric</span>
+        <button class="vbtn" id="met-cost" onclick="setMetric('cost')">Cost</button>
+        <button class="vbtn vm" id="met-stor" onclick="setMetric('storage')">Storage</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="kpi-bar">
+    <div class="kpi"><div class="kpi-label">Total Storage</div><div class="kpi-val" id="k-total">775.7 TiB</div><div class="kpi-sub" id="k-total-sub">7 collections · all sources</div></div>
+    <div class="kpi"><div class="kpi-label">Monthly Cost</div><div class="kpi-val c-blue" id="k-cost">$18,115</div><div class="kpi-sub">all sources</div></div>
+    <div class="kpi"><div class="kpi-label">Hot Storage</div><div class="kpi-val c-amber" id="k-hot">437.5 TiB</div><div class="kpi-sub" id="k-hot-pct">56% of scope</div></div>
+    <div class="kpi"><div class="kpi-label">Cold / Archive</div><div class="kpi-val c-green" id="k-cold">338.2 TiB</div><div class="kpi-sub" id="k-cold-pct">44% of scope</div></div>
+    <div class="kpi"><div class="kpi-label">Top Cost Driver</div><div class="kpi-val" id="k-top" style="font-size:14px;padding-top:3px;">LL: Production Masters</div><div class="kpi-sub" id="k-top-sub">$11,364/mo · 129.2 TiB</div></div>
+  </div>
+
+  <div class="warn-strip">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2L13 12H1L7 2Z" stroke="#c08040" stroke-width="1.2"/><path d="M7 6v3M7 10.5v.5" stroke="#c08040" stroke-width="1.2" stroke-linecap="round"/></svg>
+    <span id="warn-text">LucidLink: Folder not found: /Volumes/ProductionMasters/ARCHIVE_B</span>
+  </div>
+
+  <div class="report-body" id="report-body">
+    <!-- injected by JS -->
+  </div>
+
+  <div class="footer">
+    <span>DataPulse Storage Analytics · Iconik hot $15/TB · Iconik cold $5.5/TB · LucidLink hot $80/TB</span>
+    <span id="scan-time">Scan completed Mar 20, 2026 at 3:57 PM PDT</span>
+  </div>
+</div>
+
+</div><!-- /app -->
+
+<!-- DETAIL PANEL -->
+<div class="detail-panel" id="detail-panel">
+  <button class="dp-close" onclick="closeDetail()">✕</button>
+  <div id="detail-content"></div>
+</div>
+
+<!-- TOOLTIP -->
+<div class="tooltip" id="tooltip"></div>
+
+<!-- ADD COLLECTION MODAL -->
+<div class="modal-bg" id="add-modal" onclick="closeModalBg(event)">
+  <div class="modal">
+    <h3>Add collection</h3>
+    <div class="mfield"><label>Collection name</label><input id="m-name" placeholder="e.g. BTS Raw Footage"></div>
+    <div class="mfield"><label>Source</label>
+      <select id="m-src"><option value="iconik">Iconik</option><option value="lucidlink">LucidLink</option></select></div>
+    <div class="mfield"><label>Size (TiB)</label><input id="m-size" type="number" step="0.1" placeholder="0.0"></div>
+    <div class="mfield"><label>Hot storage %</label><input id="m-hot" type="number" value="50" min="0" max="100"></div>
+    <div class="mactions">
+      <button class="mbtn mbtn-cancel" onclick="closeAddModal()">Cancel</button>
+      <button class="mbtn mbtn-ok" onclick="submitAdd()">Add collection</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──
+let collections = [
+  {id:1,name:'Deep Archive A',      src:'iconik',    size:195.7, hot:10, costPerTB:{hot:15,cold:5.5}},
+  {id:2,name:'Archive Collection B',src:'iconik',    size:142.5, hot:15, costPerTB:{hot:15,cold:5.5}},
+  {id:3,name:'LL: Production Masters',src:'lucidlink',size:129.2,hot:100,costPerTB:{hot:80,cold:0}},
+  {id:4,name:'House Masters',        src:'iconik',    size:133.5, hot:60, costPerTB:{hot:15,cold:5.5}},
+  {id:5,name:'Archive Collection A', src:'iconik',    size:118.9, hot:20, costPerTB:{hot:15,cold:5.5}},
+  {id:6,name:'Media Library',        src:'iconik',    size:55.9,  hot:80, costPerTB:{hot:15,cold:5.5}},
+  {id:7,name:'LL: Offload Vol.',      src:'lucidlink', size:42.1,  hot:100,costPerTB:{hot:80,cold:0}},
+];
+
+const COLORS = ['tc1','tc2','tc3','tc4','tc5','tc6','tc7'];
+let currentView = 'treemap';
+let currentSource = 'all';
+let currentMetric = 'storage';
+let nextId = 8;
+
+function calcCost(c){
+  const hotTB = c.size * c.hot/100;
+  const coldTB = c.size * (1-c.hot/100);
+  return Math.round(hotTB * c.costPerTB.hot + coldTB * c.costPerTB.cold) * 1000;
+}
+
+function filtered(){
+  if(currentSource==='all') return [...collections];
+  return collections.filter(c=>c.src===currentSource);
+}
+
+function fmt(n){ return '$'+Math.round(n).toLocaleString(); }
+function fmtTiB(n){ return n.toFixed(1)+' TiB'; }
+
+// ── SCREENS ──
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function goConfig(){
+  showScreen('s-config');
+  document.getElementById('btn-open-add').style.display='none';
+  document.getElementById('badge-scan').style.display='none';
+  document.getElementById('badge-warn').style.display='none';
+  closeDetail();
+}
+
+// ── SCAN ──
+function startScan(){
+  showScreen('s-scan');
+  const steps = [
+    {pct:8, line:'ll0', msg:'Authenticating Iconik…'},
+    {pct:18,line:'ll1', msg:'Authenticating LucidLink…'},
+    {pct:32,line:'ll2', msg:'Fetching Iconik collections…'},
+    {pct:46,line:'ll3', msg:'Walking /Volumes/ProductionMasters…'},
+    {pct:58,line:'ll4', msg:'Walking /Volumes/OffloadVol…'},
+    {pct:72,line:'ll5', msg:'Calculating storage per collection…'},
+    {pct:86,line:'ll6', msg:'Estimating monthly costs…'},
+    {pct:94,line:'ll7', msg:'Checking for warnings…'},
+    {pct:100,line:'ll8',msg:'Scan complete — 775.7 TiB catalogued'},
+  ];
+  document.querySelectorAll('.log-line').forEach(l=>l.className='log-line');
+  let i=0;
+  function next(){
+    if(i>0) document.getElementById(steps[i-1].line).className='log-line done';
+    if(i>=steps.length){
+      setTimeout(showReport, 1000); return;
+    }
+    const s=steps[i];
+    document.getElementById('prog').style.width=s.pct+'%';
+    document.getElementById('prog-label').textContent=s.msg;
+    document.getElementById(s.line).className='log-line active';
+    i++;
+    setTimeout(next, i===steps.length?600:750);
+  }
+  next();
+}
+
+function showReport(){
+  const now = new Date();
+  document.getElementById('scan-time').textContent = 'Scan completed '+now.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+' at '+now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  document.getElementById('badge-scan').textContent = 'Scan complete';
+  document.getElementById('badge-scan').style.display='';
+  document.getElementById('badge-warn').style.display='';
+  document.getElementById('btn-open-add').style.display='';
+  showScreen('s-report');
+  updateKPIs();
+  renderView();
+}
+
+// ── KPIs ──
+function updateKPIs(){
+  const data = filtered();
+  const totalSize = data.reduce((s,c)=>s+c.size,0);
+  const totalCost = data.reduce((s,c)=>s+calcCost(c),0)/1000;
+  const hotSize = data.reduce((s,c)=>s+c.size*c.hot/100,0);
+  const coldSize = totalSize - hotSize;
+  const top = [...data].sort((a,b)=>calcCost(b)-calcCost(a))[0];
+  document.getElementById('k-total').textContent = totalSize.toFixed(1)+' TiB';
+  document.getElementById('k-total-sub').textContent = data.length+' collections · '+(currentSource==='all'?'all sources':currentSource);
+  document.getElementById('k-cost').textContent = '$'+Math.round(totalCost).toLocaleString();
+  document.getElementById('k-hot').textContent = hotSize.toFixed(1)+' TiB';
+  document.getElementById('k-hot-pct').textContent = Math.round(hotSize/totalSize*100)+'% of scope';
+  document.getElementById('k-cold').textContent = coldSize.toFixed(1)+' TiB';
+  document.getElementById('k-cold-pct').textContent = Math.round(coldSize/totalSize*100)+'% of scope';
+  if(top){
+    document.getElementById('k-top').textContent = top.name;
+    document.getElementById('k-top-sub').textContent = fmt(calcCost(top)/1000)+'/mo · '+fmtTiB(top.size);
+  }
+}
+
+// ── VIEWS ──
+function switchView(v, el){
+  currentView=v;
+  document.querySelectorAll('.rtab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderView();
+}
+
+function setSource(s){
+  currentSource=s;
+  ['all','ic','ll'].forEach(k=>document.getElementById('src-'+k).className='vbtn');
+  const map={all:'src-all',iconik:'src-ic',lucidlink:'src-ll'};
+  document.getElementById(map[s]).classList.add('vs');
+  updateKPIs(); renderView();
+}
+
+function setMetric(m){
+  currentMetric=m;
+  document.getElementById('met-cost').className='vbtn'+(m==='cost'?' vm':'');
+  document.getElementById('met-stor').className='vbtn'+(m==='storage'?' vm':'');
+  updateKPIs(); renderView();
+}
+
+function renderView(){
+  const body = document.getElementById('report-body');
+  if(currentView==='treemap') body.innerHTML = buildTreemap();
+  else if(currentView==='bars') body.innerHTML = buildBars();
+  else body.innerHTML = buildTable();
+  if(currentView==='bars') animateBars();
+}
+
+// TREEMAP
+function buildTreemap(){
+  const data = filtered().sort((a,b)=> currentMetric==='cost'?calcCost(b)-calcCost(a):b.size-a.size);
+  if(!data.length) return '<p style="color:#555;padding:40px;text-align:center;">No collections match the current filter.</p>';
+  const layouts = [
+    {cls:'span2',col:1,row:'1/3'},{cls:'',col:2,row:1},{cls:'',col:3,row:1},{cls:'',col:4,row:1},
+    {cls:'',col:2,row:2},{cls:'',col:3,row:2},{cls:'',col:4,row:2},
+  ];
+  return `<div class="treemap-grid">`+data.slice(0,7).map((c,i)=>{
+    const l = layouts[i]||{cls:'',col:i+1,row:1};
+    const val = currentMetric==='cost' ? fmt(calcCost(c)/1000)+'/mo' : fmtTiB(c.size);
+    const sub = currentMetric==='cost' ? fmtTiB(c.size) : fmt(calcCost(c)/1000)+'/mo';
+    const small = c.size < 60;
+    return `<div class="${'tm-cell '+COLORS[i%7]+' '+l.cls}" 
+      style="grid-column:${l.col};grid-row:${l.row}"
+      onclick="openDetail(${c.id})"
+      onmouseenter="showTooltip(event,${c.id})"
+      onmouseleave="hideTooltip()">
+      <div class="tm-name" style="font-size:${small?'12px':'15px'}">${c.name}</div>
+      <div class="tm-size" style="font-size:${small?'11px':'13px'}">${val}</div>
+      <div class="tm-tag">${c.src.toUpperCase()}</div>
+      <div class="tm-cost">${sub}</div>
+    </div>`;
+  }).join('')+'</div>';
+}
+
+// BARS
+function buildBars(){
+  const data = filtered().sort((a,b)=> currentMetric==='cost'?calcCost(b)-calcCost(a):b.size-a.size);
+  const maxVal = currentMetric==='cost' ? Math.max(...data.map(c=>calcCost(c))) : Math.max(...data.map(c=>c.size));
+  return `<div class="bars-list">`+data.map(c=>{
+    const val = currentMetric==='cost' ? calcCost(c) : c.size*1000;
+    const w = maxVal ? Math.round(val/maxVal*100) : 0;
+    const label = currentMetric==='cost' ? fmt(calcCost(c)/1000) : fmtTiB(c.size);
+    const color = c.src==='lucidlink' ? '#e09830' : '#2ab898';
+    const tag = c.src==='lucidlink' ? 't-ll' : 't-ic';
+    return `<div class="bar-row" onclick="openDetail(${c.id})" onmouseenter="showTooltip(event,${c.id})" onmouseleave="hideTooltip()">
+      <div class="bar-label">${c.name} <span class="src-tag ${tag}">${c.src==='lucidlink'?'LUCIDLINK':'ICONIK'}</span></div>
+      <div class="bar-track"><div class="bar-fill" data-w="${w}" style="width:0%;background:${color}"></div></div>
+      <div class="bar-val">${label}</div>
+    </div>`;
+  }).join('')+'</div>';
+}
+function animateBars(){
+  setTimeout(()=>{
+    document.querySelectorAll('.bar-fill').forEach(el=>{
+      el.style.width = el.dataset.w+'%';
+    });
+  },50);
+}
+
+// TABLE
+function buildTable(){
+  const data = filtered().sort((a,b)=> currentMetric==='cost'?calcCost(b)-calcCost(a):b.size-a.size);
+  const totalSize = data.reduce((s,c)=>s+c.size,0);
+  const totalCost = data.reduce((s,c)=>s+calcCost(c),0);
+  return `<div style="overflow-x:auto"><table class="data-table">
+    <thead><tr>
+      <th>Collection</th><th>Source</th><th>Size</th>
+      <th>Monthly cost</th><th>% of cost</th><th>Hot / cold</th><th></th>
+    </tr></thead>
+    <tbody>`+data.map(c=>{
+      const cost = calcCost(c);
+      const hotPct = c.hot;
+      const coldPct = 100-c.hot;
+      const pctOfCost = totalCost ? Math.round(cost/totalCost*100) : 0;
+      const tag = c.src==='lucidlink'?'t-ll':'t-ic';
+      return `<tr onclick="openDetail(${c.id})" style="cursor:pointer">
+        <td style="font-weight:500;color:#e2e2e2">${c.name}</td>
+        <td><span class="src-tag ${tag}">${c.src==='lucidlink'?'LUCIDLINK':'ICONIK'}</span></td>
+        <td>${fmtTiB(c.size)}</td>
+        <td style="color:#e2e2e2">${fmt(cost/1000)}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:6px">
+            <div class="progress-mini"><div class="progress-mini-fill" style="width:${pctOfCost}%;background:#7090f0"></div></div>
+            <span>${pctOfCost}%</span>
+          </div>
+        </td>
+        <td>
+          <div style="display:flex;gap:8px;font-size:11px">
+            <span style="color:#e08a20">${hotPct}% hot</span>
+            <span style="color:#2ec08a">${coldPct}% cold</span>
+          </div>
+        </td>
+        <td><button onclick="event.stopPropagation();removeCollection(${c.id})" style="background:transparent;border:none;color:#333;cursor:pointer;font-size:14px;padding:2px 6px;border-radius:4px" onmouseenter="this.style.color='#e05050'" onmouseleave="this.style.color='#333'">✕</button></td>
+      </tr>`;
+    }).join('')+`</tbody>
+    <tfoot><tr style="border-top:1px solid #2a2a38">
+      <td style="font-weight:500;color:#e2e2e2;padding:10px 12px">Total</td>
+      <td></td>
+      <td style="padding:10px 12px">${totalSize.toFixed(1)} TiB</td>
+      <td style="padding:10px 12px;color:#e2e2e2">${fmt(totalCost/1000)}</td>
+      <td style="padding:10px 12px">100%</td>
+      <td colspan="2"></td>
+    </tr></tfoot>
+  </table></div>`;
+}
+
+// ── DETAIL PANEL ──
+function openDetail(id){
+  const c = collections.find(x=>x.id===id);
+  if(!c) return;
+  const cost = calcCost(c);
+  const hotTiB = (c.size*c.hot/100).toFixed(1);
+  const coldTiB = (c.size*(1-c.hot/100)).toFixed(1);
+  document.getElementById('detail-content').innerHTML = `
+    <div class="dp-name">${c.name}</div>
+    <div class="dp-src">${c.src==='lucidlink'?'LucidLink — Cloud NAS':'Iconik — Digital Asset Management'}</div>
+    <div class="dp-stat-grid">
+      <div class="dp-stat"><div class="dp-stat-label">Total size</div><div class="dp-stat-val">${fmtTiB(c.size)}</div></div>
+      <div class="dp-stat"><div class="dp-stat-label">Monthly cost</div><div class="dp-stat-val" style="color:#4a9ede">${fmt(cost/1000)}</div></div>
+      <div class="dp-stat"><div class="dp-stat-label">Hot storage</div><div class="dp-stat-val" style="color:#e08a20">${hotTiB} TiB</div></div>
+      <div class="dp-stat"><div class="dp-stat-label">Cold / archive</div><div class="dp-stat-val" style="color:#2ec08a">${coldTiB} TiB</div></div>
+    </div>
+    <div style="font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:#444;margin-bottom:8px">Hot / cold split</div>
+    <div class="hot-cold-bar">
+      <div class="hc-hot" style="width:${c.hot}%"></div>
+      <div class="hc-cold" style="width:${100-c.hot}%"></div>
+    </div>
+    <div class="hc-labels"><span style="color:#e08a20">${c.hot}% hot</span><span style="color:#2ec08a">${100-c.hot}% cold</span></div>
+    <div style="margin-top:20px;font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:#444;margin-bottom:10px">Edit</div>
+    <div class="mfield"><label>Size (TiB)</label><input type="number" step="0.1" value="${c.size}" onchange="editCollection(${c.id},'size',this.value)"></div>
+    <div class="mfield"><label>Hot storage %</label><input type="number" min="0" max="100" value="${c.hot}" onchange="editCollection(${c.id},'hot',this.value)"></div>
+    <div style="margin-top:14px">
+      <button onclick="removeCollection(${c.id})" style="width:100%;padding:8px;background:#2a0e0e;border:0.5px solid #601010;border-radius:6px;color:#d04040;cursor:pointer;font-size:12px;font-family:inherit">Remove collection</button>
+    </div>`;
+  document.getElementById('detail-panel').classList.add('open');
+}
+
+function closeDetail(){ document.getElementById('detail-panel').classList.remove('open'); }
+
+function editCollection(id, field, val){
+  const c = collections.find(x=>x.id===id);
+  if(!c) return;
+  c[field] = parseFloat(val)||0;
+  updateKPIs(); renderView();
+}
+
+function removeCollection(id){
+  collections = collections.filter(c=>c.id!==id);
+  closeDetail(); updateKPIs(); renderView();
+}
+
+// ── TOOLTIP ──
+function showTooltip(e, id){
+  const c = collections.find(x=>x.id===id);
+  if(!c) return;
+  const cost = calcCost(c);
+  const t = document.getElementById('tooltip');
+  t.innerHTML = `<h4>${c.name}</h4>
+    <div class="tooltip-row"><span>Source</span><span>${c.src==='lucidlink'?'LucidLink':'Iconik'}</span></div>
+    <div class="tooltip-row"><span>Size</span><span>${fmtTiB(c.size)}</span></div>
+    <div class="tooltip-row"><span>Monthly cost</span><span>${fmt(cost/1000)}</span></div>
+    <div class="tooltip-row"><span>Hot</span><span style="color:#e08a20">${c.hot}%</span></div>`;
+  t.style.display='block';
+  moveTooltip(e);
+}
+function moveTooltip(e){
+  const t = document.getElementById('tooltip');
+  t.style.left = Math.min(e.clientX+14, window.innerWidth-180)+'px';
+  t.style.top  = Math.min(e.clientY+14, window.innerHeight-120)+'px';
+}
+function hideTooltip(){ document.getElementById('tooltip').style.display='none'; }
+document.addEventListener('mousemove', e=>{ if(document.getElementById('tooltip').style.display==='block') moveTooltip(e); });
+
+// ── ADD MODAL ──
+function openAddModal(){ document.getElementById('add-modal').classList.add('open'); }
+function closeAddModal(){ document.getElementById('add-modal').classList.remove('open'); }
+function closeModalBg(e){ if(e.target===document.getElementById('add-modal')) closeAddModal(); }
+
+function submitAdd(){
+  const name = document.getElementById('m-name').value.trim();
+  const src  = document.getElementById('m-src').value;
+  const size = parseFloat(document.getElementById('m-size').value)||0;
+  const hot  = parseFloat(document.getElementById('m-hot').value)||50;
+  if(!name||!size){ alert('Please enter a name and size.'); return; }
+  const rates = src==='lucidlink'?{hot:80,cold:0}:{hot:15,cold:5.5};
+  collections.push({id:nextId++,name,src,size,hot,costPerTB:rates});
+  closeAddModal();
+  document.getElementById('m-name').value='';
+  document.getElementById('m-size').value='';
+  updateKPIs(); renderView();
+}
+</script>
+</body>
+</html>
